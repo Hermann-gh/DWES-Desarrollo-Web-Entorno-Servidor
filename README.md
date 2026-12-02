@@ -1,45 +1,34 @@
 # DWES — Desarrollo Web en Entorno Servidor
 
-Repositorio destinado a las prácticas, ejercicios y proyectos realizados durante el módulo de **Desarrollo Web en Entorno Servidor (DWES)** del Grado Superior en Desarrollo de Aplicaciones Web.
+Repositorio destinado a recopilar las prácticas, ejercicios y proyectos realizados durante el módulo de **Desarrollo Web en Entorno Servidor (DWES)** del Grado Superior en Desarrollo de Aplicaciones Web.
 
 ## 📚 Contenido
 
-El repositorio está organizado por prácticas y ejercicios:
+El repositorio está organizado por unidades, agrupando las distintas actividades y entregas correspondientes a cada una.
 
-```text
-DWES-Desarrollo-Web-Entorno-Servidor/
-│
-├── README.md
-│
-├── practica-01/
-│   ├── ejercicio-01/
-│   ├── ejercicio-02/
-│   └── ejercicio-03/
-│
-├── practica-02/
-│   ├── ejercicio-01/
-│   └── ejercicio-02/
-│
-└── practica-03/
-    └── ...
-```
+### Unidades disponibles
+
+| Unidad | Actividades |
+|---|---|
+| 01–03 | Entrega 02 |
+| 06 | Prácticas RA5 · Trabajo final RA5 |
 
 ## 🛠️ Tecnologías
 
-* PHP
-* HTML5
-* CSS3
-* MySQL
-* Git
-* GitHub
+- PHP
+- HTML5
+- CSS3
+- MySQL / MariaDB
+- Git
+- GitHub
 
 ## 🎯 Objetivo
 
-Desarrollar y practicar los conocimientos relacionados con la programación web del lado del servidor, trabajando con PHP, formularios, sesiones, cookies, bases de datos y otros conceptos propios del desarrollo web backend.
+Desarrollar y consolidar los conocimientos relacionados con la programación web del lado del servidor, trabajando con PHP, formularios, sesiones, cookies, bases de datos, seguridad y otros conceptos propios del desarrollo backend.
 
 ## 👨‍💻 Autor
 
 **German Villar**
 
-Grado Superior en Desarrollo de Aplicaciones Web
-Master Prometeo · 2026
+Grado Superior en Desarrollo de Aplicaciones Web  
+Máster Prometeo · 2026
