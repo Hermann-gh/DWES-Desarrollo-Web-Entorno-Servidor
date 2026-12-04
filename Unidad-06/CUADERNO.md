@@ -65,10 +65,83 @@ La consulta preparada impide el acceso mediante la inyección SQL y devuelve el 
 
 ![E1 - Ataque bloqueado](Practica-RA6/Laboratorio/evidencias/E1-03-ataque-bloqueado.png)
 ---
+## E1b. Inyección SQL en el buscador de productos
+
+### 1. Vulnerabilidad detectada
+
+En el archivo `inicial/buscar.php`, el texto introducido por el usuario se concatenaba directamente en una consulta SQL mediante `LIKE`.
+
+Esto permitía modificar la consulta e inyectar instrucciones SQL adicionales.
+
+### 2. Comprobación del ataque
+
+Se ejecutó el siguiente comando:
+
+```bash
+curl.exe -G --data-urlencode "q=x' UNION SELECT CONCAT(email, ' · ', hash), 0 FROM usuarios -- -" http://localhost/ut6/inicial/buscar.php
+```
+
+El ataque consiguió mostrar los correos electrónicos y los hashes de los usuarios almacenados en la base de datos.
+
+La consulta SQL completa que llegaba a MySQL era:
+
+```sql
+SELECT nombre, precio_cent FROM productos WHERE nombre LIKE '%x' UNION SELECT CONCAT(email, ' · ', hash), 0 FROM usuarios -- -%'
+```
+
+El espacio después de `--` es necesario porque MySQL exige que los dos guiones vayan seguidos de un espacio o un carácter de control para reconocer el comentario. De esta forma, el resto de la consulta queda ignorado.
+
+### 3. Solución aplicada
+
+Se copió `inicial/buscar.php` a `solucion/buscar.php` y se cambió la inclusión de `lib.php` por `seguridad.php`.
+
+Se aplicaron las siguientes medidas:
+
+- Sustitución de la consulta vulnerable por una consulta preparada mediante `prepare()` y `execute()`, utilizando un único parámetro `?`.
+- Incorporación de los comodines `%` desde PHP.
+- Escape de los caracteres `%` y `_` mediante `strtr()` y el carácter `!`.
+- Incorporación de `ESCAPE '!'` en la consulta SQL.
+- Limitación del texto de búsqueda a 60 caracteres.
+- Limitación de los resultados a un máximo de 50 filas mediante `LIMIT 50`.
+
+### 4. Comprobaciones realizadas
+
+- **Búsqueda normal:** al buscar `ratón`, aparece el producto correspondiente.
+- **Ataque SQL:** el intento de inyección mediante `UNION SELECT` ya no permite extraer los correos ni los hashes y devuelve «No hay resultados».
+- **Búsqueda del carácter `%`:** se trata como un carácter literal y no devuelve todo el catálogo.
+
+### 5. Evidencias
+
+**Evidencia 1. Ataque inicial**
+
+El buscador vulnerable permite extraer los correos electrónicos y hashes de los usuarios.
+
+![E1b - Ataque inicial](Practica-RA6/Laboratorio/evidencias/E1b-01-ataque-inicial.png)
+
+**Evidencia 2. Búsqueda normal**
+
+Se comprueba que la búsqueda de `ratón` funciona correctamente después de aplicar las medidas de seguridad.
+
+![E1b - Búsqueda normal](Practica-RA6/Laboratorio/evidencias/E1b-02-busqueda-normal.png)
+
+**Evidencia 3. Ataque bloqueado**
+
+La consulta preparada impide la inyección SQL y evita la extracción de información de los usuarios.
+
+![E1b - Ataque bloqueado](Practica-RA6/Laboratorio/evidencias/E1b-03-ataque-bloqueado.png)
+
+**Evidencia 4. Búsqueda del carácter porcentaje**
+
+Se comprueba que `%` se interpreta como un carácter literal y no como un comodín SQL.
+
+![E1b - Búsqueda de porcentaje](Practica-RA6/Laboratorio/evidencias/E1b-04-busqueda-porcentaje.png)
+---
 
 ## Ejercicios pendientes
 
-- [ ] E1b – Inyección SQL en el buscador.
+# Ejercicios pendientes
+
+- [x] E1b – Inyección SQL en el buscador.
 - [ ] E2 – XSS.
 - [ ] E2b – XSS reflejado.
 - [ ] E3 – Validación en el servidor.
