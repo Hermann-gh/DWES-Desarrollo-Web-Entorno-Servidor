@@ -9,6 +9,9 @@ const ROLES_PERMITIDOS = ['alumno', 'profesor'];
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // E4: verificamos el token antes de procesar el registro.
+    csrf_verificar();
+
     // Validamos el email y comprobamos que no supere los 255 caracteres.
     $email = filter_var($_POST['email'] ?? '', FILTER_VALIDATE_EMAIL);
     $clave = (string) ($_POST['clave'] ?? '');
@@ -53,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <p role="alert"><?= e($err) ?></p>
 <?php endforeach; ?>
 <form method="post">
+  <?= csrf_campo() ?>
   <input name="email" type="email" required>
   <input name="clave" type="password" required minlength="12">
   <select name="rol">

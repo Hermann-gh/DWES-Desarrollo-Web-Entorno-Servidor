@@ -335,7 +335,110 @@ Se comprueba que el servidor detecta un email ya registrado y muestra un mensaje
 
 ![E3 - Email duplicado](Practica-RA6/Laboratorio/evidencias/E3-03-email-duplicado.png)
 
+## E3b – Validación de productos
 
+### 1. Objetivo
+
+Aplicar validaciones en el servidor al formulario de alta de productos para impedir que se almacenen datos incorrectos o manipulados por el usuario.
+
+### 2. Vulnerabilidad inicial
+
+La versión inicial permitía registrar productos sin comprobar correctamente los datos recibidos. Se podía enviar un nombre vacío, un precio negativo o un stock superior al permitido.
+
+### 3. Solución aplicada
+
+Se ha creado `solucion/alta_producto.php`, utilizando `seguridad.php` y aplicando las siguientes medidas:
+
+- Validación del nombre: entre 1 y 60 caracteres.
+- Validación del precio: entre 0,01 € y 9999,99 €.
+- Conversión del precio a céntimos para almacenarlo como número entero.
+- Validación del stock: número entero entre 0 y 999.
+- Uso de consultas preparadas para insertar los productos.
+- Protección CSRF mediante `csrf_verificar()` y `csrf_campo()`.
+
+Cuando los datos no superan las validaciones, el servidor responde con el código HTTP 422. Las peticiones sin un token CSRF válido se rechazan con el código HTTP 419.
+
+### 4. Comprobaciones realizadas
+
+- Se comprobó que la versión inicial permitía introducir datos incorrectos.
+- Se verificó que la versión corregida rechazaba los datos no válidos.
+- Se comprobó que las peticiones sin token CSRF eran rechazadas.
+- Se realizó un alta legítima de producto, que finalizó correctamente.
+- Se comprobó en la base de datos que los productos se almacenaban correctamente.
+
+### 5. Evidencias
+
+**Evidencia 1. Validación de datos del producto**
+
+Se comprueba que el servidor rechaza los datos incorrectos mediante una respuesta HTTP 422.
+
+![E3b - Validación de producto](Practica-RA6/Laboratorio/evidencias/E3b-01-validacion-producto-422.png)
+
+**Evidencia 2. Alta legítima de producto**
+
+Se comprueba que el formulario permite crear un producto correctamente cuando se envía un token CSRF válido.
+
+![E3b - Alta legítima](Practica-RA6/Laboratorio/evidencias/E3b-02-alta-producto-correcta.png)
+
+
+## E4 – Protección CSRF
+
+### 1. Objetivo
+
+Evitar que una página externa pueda provocar que un usuario autenticado realice acciones en nuestra aplicación sin su conocimiento, aprovechando que el navegador envía automáticamente la cookie de sesión.
+
+### 2. Vulnerabilidad inicial
+
+La versión inicial permitía enviar formularios POST sin comprobar el origen de la petición. Se creó un formulario HTML oculto que enviaba automáticamente un comentario utilizando la sesión de Ana.
+
+La petición consiguió publicar un comentario sin que Ana lo hubiera escrito.
+
+### 3. Solución aplicada
+
+Se han incorporado tres funciones en `solucion/seguridad.php`:
+
+- `csrf_token()`: genera un token aleatorio mediante `random_bytes()` y lo conserva en la sesión.
+- `csrf_campo()`: incorpora el token al formulario mediante un campo oculto llamado `_token`.
+- `csrf_verificar()`: compara el token recibido con el almacenado en la sesión mediante `hash_equals()`.
+
+Se ha aplicado esta protección a los formularios POST de:
+
+- `solucion/comentarios.php`
+- `solucion/login.php`
+- `solucion/registro.php`
+- `solucion/alta_producto.php` (incorporado al completar E3b).
+
+Las peticiones que no incluyen un token válido reciben una respuesta HTTP 419 y no se procesan.
+
+### 4. Comprobaciones realizadas
+
+- Se comprobó que la petición inicial podía publicar un comentario sin autorización expresa del usuario.
+- Se verificó que el formulario de ataque contra la versión protegida recibía una respuesta HTTP 419.
+- Se comprobó que el formulario legítimo de comentarios seguía funcionando con el token.
+- Se verificó que el inicio de sesión continuaba funcionando correctamente.
+- Se comprobó que el alta de productos también rechazaba peticiones sin token y permitía las legítimas.
+
+**Nota:** La prueba inicial se realizó sirviendo el formulario de ataque desde localhost, debido a las restricciones de Chrome/Edge con las cookies SameSite. Por tanto, se comprobó el envío sin token, aunque no se reprodujo un origen externo real en ese navegador.
+
+### 5. Evidencias
+
+**Evidencia 1. Envío de comentario sin protección CSRF**
+
+Se comprueba que el formulario de ataque consigue publicar un comentario en la versión inicial.
+
+![E4 - Ataque CSRF inicial](Practica-RA6/Laboratorio/evidencias/E4-01-csrf-ataque-inicial.png)
+
+**Evidencia 2. Bloqueo de petición sin token**
+
+Se comprueba que la versión protegida rechaza la petición que no incluye un token CSRF válido mediante una respuesta HTTP 419.
+
+![E4 - CSRF bloqueado](Practica-RA6/Laboratorio/evidencias/E4-02-csrf-bloqueado.png)
+
+**Evidencia 3. Funcionamiento del formulario legítimo**
+
+Se comprueba que el formulario de comentarios permite publicar correctamente cuando se envía el token CSRF válido.
+
+![E4 - Comentario legítimo](Practica-RA6/Laboratorio/evidencias/E4-03-csrf-comentario-legitimo.png)
 ---
 
 ## Ejercicios pendientes
@@ -344,8 +447,8 @@ Se comprueba que el servidor detecta un email ya registrado y muestra un mensaje
 - [x] E2 – XSS.
 - [x] E2b – XSS reflejado.
 - [x] E3 – Validación en el servidor.
-- [ ] E3b – Validación de productos.
-- [ ] E4 – Protección CSRF.
+- [x] E3b – Validación de productos.
+- [x] E4 – Protección CSRF.
 - [ ] E4b – Cambio de email.
 - [ ] E5 – Orden y descargas.
 - [ ] E5b – Usuarios y adjuntos.

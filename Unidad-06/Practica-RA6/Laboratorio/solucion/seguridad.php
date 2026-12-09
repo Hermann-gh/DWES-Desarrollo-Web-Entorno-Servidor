@@ -21,3 +21,27 @@ session_start();                          // ❌ sin HttpOnly/SameSite/strict_mo
 function e(?string $texto): string {
     return htmlspecialchars($texto ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+
+// E4: genera un token CSRF aleatorio y lo conserva durante la sesión.
+function csrf_token(): string {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf'];
+}
+
+// E4: añade el token CSRF al formulario mediante un campo oculto.
+function csrf_campo(): string {
+    return '<input type="hidden" name="_token" value="' . e(csrf_token()) . '">';
+}
+
+// E4: comprueba el token recibido y bloquea las peticiones no autorizadas.
+function csrf_verificar(): void {
+    $enviado = $_POST['_token'] ?? '';
+
+    if (!is_string($enviado) || !hash_equals(csrf_token(), $enviado)) {
+        http_response_code(419);
+        exit('La página ha caducado (token CSRF no válido). Recarga e inténtalo de nuevo.');
+    }
+}
