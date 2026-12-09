@@ -270,6 +270,72 @@ Se comprueba que el código malicioso aparece como texto en la versión corregid
 
 ![E2b - XSS bloqueado](Practica-RA6/Laboratorio/evidencias/E2b-03-xss-bloqueado.png)
 
+
+## E3. Validación en el servidor con listas blancas
+
+### 1. Ataque realizado
+
+Se envió una petición POST directamente al servidor mediante curl, sin utilizar el formulario, indicando `rol=admin` y una contraseña de ocho caracteres.
+
+```powershell
+curl.exe -X POST -d email=yo@x.es -d clave=12345678 -d rol=admin http://localhost/ut6/inicial/registro.php
+```
+
+### 2. Resultado del ataque
+
+El servidor respondió «Usuario creado». Al consultar la tabla `usuarios` en DBeaver, se comprobó que el usuario `yo@x.es` se había registrado con el rol `admin`, aunque el formulario solo ofrecía los roles `alumno` y `profesor`.
+
+### 3. ¿Por qué funcionó?
+
+El servidor confiaba directamente en los datos recibidos mediante POST, sin comprobar si el rol estaba permitido ni si la contraseña cumplía los requisitos.
+
+La validación HTML del navegador puede saltarse fácilmente enviando peticiones directamente al servidor.
+
+### 4. Solución aplicada
+
+En `solucion/registro.php` se incorporaron las siguientes medidas:
+
+- Validación del email mediante `filter_var()` y comprobación de una longitud máxima de 255 caracteres.
+- Contraseña de al menos 12 caracteres.
+- Lista blanca de roles permitidos mediante `in_array()` con el tercer parámetro a `true`.
+- Consultas preparadas para insertar los usuarios.
+- Control de excepciones PDO para detectar emails duplicados mediante el código SQLSTATE `23000`.
+- Respuesta HTTP 422 cuando los datos no superan la validación.
+- Mensajes de error escapados mediante `e()`.
+
+Se mantiene MD5 temporalmente, ya que el cambio a `password_hash()` se realizará en el ejercicio E7.
+
+### 5. Comprobaciones
+
+Se realizaron las siguientes pruebas contra `solucion/registro.php`:
+
+- Envío de `rol=admin` y contraseña corta: HTTP 422, con los mensajes de validación correspondientes. No se crea el usuario.
+- Registro con datos válidos: el servidor responde «Usuario creado».
+- Segundo registro con el mismo email: HTTP 422 y mensaje «Ese email ya está registrado».
+
+Se comprobó también que el formulario sigue funcionando y que establece una longitud mínima de 12 caracteres para la contraseña.
+
+### 6. Evidencias
+
+**Evidencia 1. Registro de administrador no autorizado**
+
+Se comprueba que la versión inicial permite crear un usuario con rol `admin` mediante una petición externa.
+
+![E3 - Registro admin no autorizado](Practica-RA6/Laboratorio/evidencias/E3-01-registro-admin-no-autorizado.png)
+
+**Evidencia 2. Bloqueo del rol administrador**
+
+Se comprueba que la versión corregida rechaza el rol `admin` y la contraseña corta, devolviendo HTTP 422.
+
+![E3 - Rol admin bloqueado](Practica-RA6/Laboratorio/evidencias/E3-02-rol-admin-bloqueado.png)
+
+**Evidencia 3. Control de email duplicado**
+
+Se comprueba que el servidor detecta un email ya registrado y muestra un mensaje controlado, sin revelar errores técnicos.
+
+![E3 - Email duplicado](Practica-RA6/Laboratorio/evidencias/E3-03-email-duplicado.png)
+
+
 ---
 
 ## Ejercicios pendientes
@@ -277,7 +343,7 @@ Se comprueba que el código malicioso aparece como texto en la versión corregid
 - [x] E1b – Inyección SQL en el buscador.
 - [x] E2 – XSS.
 - [x] E2b – XSS reflejado.
-- [ ] E3 – Validación en el servidor.
+- [x] E3 – Validación en el servidor.
 - [ ] E3b – Validación de productos.
 - [ ] E4 – Protección CSRF.
 - [ ] E4b – Cambio de email.
