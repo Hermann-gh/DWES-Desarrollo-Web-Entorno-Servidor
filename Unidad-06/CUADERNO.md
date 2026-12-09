@@ -212,13 +212,71 @@ Se comprueba que el código JavaScript aparece como texto en la versión corregi
 
 ![E2 - XSS bloqueado](Practica-RA6/Laboratorio/evidencias/E2-04-xss-bloqueado.png)
 
+## E2b. XSS reflejado en el buscador
+
+### 1. Ataque realizado
+
+Se realizaron dos pruebas sobre el buscador vulnerable de `inicial/buscar.php`:
+
+- Se introdujo una etiqueta `<script>alert(1)</script>` mediante el parámetro `q` de la URL.
+- Se utilizó `"><img src=x onerror=alert(2)>` para intentar salir del atributo `value` e introducir una imagen con código JavaScript.
+
+### 2. Resultado del ataque
+
+En ambos casos el código JavaScript se ejecutó y mostró una alerta en el navegador.
+
+### 3. ¿Por qué funcionó?
+
+El buscador imprimía directamente el contenido recibido mediante GET en el HTML, sin escapar los caracteres especiales.
+
+Aunque el código malicioso no se guarda en la base de datos, puede viajar dentro de un enlace manipulado. Si otra persona abre ese enlace, el navegador puede ejecutar el código introducido por el atacante.
+
+### 4. Solución aplicada
+
+En `solucion/buscar.php` se utilizó la función `e()` de `seguridad.php` para escapar las tres salidas que podían contener datos manipulados:
+
+- El valor del campo de búsqueda.
+- El mensaje cuando no hay resultados.
+- El nombre de cada producto.
+
+La función `e()` utiliza `htmlspecialchars()` con `ENT_QUOTES`, lo que permite escapar también las comillas simples y dobles.
+
+### 5. Comprobaciones
+
+Se repitieron los dos ataques sobre `solucion/buscar.php`:
+
+- El ataque con `<script>` dejó de ejecutar JavaScript.
+- El ataque con `<img onerror>` tampoco consiguió ejecutar código.
+
+El contenido se mostró como texto normal y el buscador siguió funcionando correctamente.
+
+### 6. Evidencias
+
+**Evidencia 1. XSS reflejado en el buscador**
+
+Se comprueba que JavaScript se ejecuta al introducir código malicioso en el parámetro de búsqueda de la versión inicial.
+
+![E2b - XSS reflejado inicial](Practica-RA6/Laboratorio/evidencias/E2b-01-xss-buscador-inicial.png)
+
+**Evidencia 2. XSS en el atributo value**
+
+Se comprueba que JavaScript también puede ejecutarse al introducir código malicioso que permite salir del atributo `value`.
+
+![E2b - XSS en atributo value](Practica-RA6/Laboratorio/evidencias/E2b-02-xss-atributo-value.png)
+
+**Evidencia 3. XSS bloqueado**
+
+Se comprueba que el código malicioso aparece como texto en la versión corregida y no se ejecuta.
+
+![E2b - XSS bloqueado](Practica-RA6/Laboratorio/evidencias/E2b-03-xss-bloqueado.png)
+
 ---
 
 ## Ejercicios pendientes
 
 - [x] E1b – Inyección SQL en el buscador.
 - [x] E2 – XSS.
-- [ ] E2b – XSS reflejado.
+- [x] E2b – XSS reflejado.
 - [ ] E3 – Validación en el servidor.
 - [ ] E3b – Validación de productos.
 - [ ] E4 – Protección CSRF.

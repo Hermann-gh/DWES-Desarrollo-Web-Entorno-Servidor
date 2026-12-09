@@ -20,8 +20,8 @@ $st->execute(['%' . $q . '%']);
 $productos = $st->fetchAll();
 ?>
 <!doctype html><meta charset="utf-8"><title>Buscar</title>
-<form><input name="q" value="<?= $q ?>"><button>Buscar</button></form>
+<form><input name="q" value="<?= e($q) ?>"><button>Buscar</button></form>
 <?php if (!$productos): ?>
-  <p>No hay resultados para «<?= $q ?>»</p>
+  <p>No hay resultados para «<?= e($q) ?>»</p>
 <?php endif; ?>
-<ul><?php foreach ($productos as $p): ?><li><?= $p['nombre'] ?> · <?= $p['precio_cent'] / 100 ?> €</li><?php endforeach; ?></ul>
+<ul><?php foreach ($productos as $p): ?><li><?= e($p['nombre']) ?> · <?= $p['precio_cent'] / 100 ?> €</li><?php endforeach; ?></ul>
