@@ -135,14 +135,89 @@ La consulta preparada impide la inyección SQL y evita la extracción de informa
 Se comprueba que `%` se interpreta como un carácter literal y no como un comodín SQL.
 
 ![E1b - Búsqueda de porcentaje](Practica-RA6/Laboratorio/evidencias/E1b-04-busqueda-porcentaje.png)
+
+## E2. Protección frente a ataques XSS
+
+### 1. Ataque realizado
+
+Se realizaron varias pruebas en `inicial/comentarios.php` y `inicial/login.php` para comprobar las vulnerabilidades XSS.
+
+En los comentarios se introdujo el siguiente código:
+
+```html
+<script>alert(1)</script>
+```
+
+También se probó el acceso a la cookie de sesión mediante:
+
+```html
+<script>alert(document.cookie)</script>
+```
+
+Por último, en el formulario de inicio de sesión se introdujo `<b>hola</b>` en el campo de correo y una contraseña incorrecta para comprobar el XSS reflejado.
+
+### 2. Resultado del ataque
+
+Los ataques funcionaron correctamente:
+
+- El código JavaScript introducido en los comentarios se ejecutaba al cargar la página.
+- Se pudo acceder al contenido de la cookie de sesión mediante JavaScript.
+- El código fuente mostraba el contenido del comentario sin escapar.
+- En el login, la etiqueta `<b>` se interpretaba como HTML y mostraba la palabra «hola» en negrita.
+
+### 3. ¿Por qué funcionó?
+
+La aplicación mostraba directamente los datos introducidos por los usuarios sin escapar los caracteres especiales.
+
+Esto permitía que el navegador interpretase el contenido como código HTML o JavaScript en lugar de mostrarlo como texto.
+
+### 4. Solución aplicada
+
+Se añadió la función `e()` en `solucion/seguridad.php`, utilizando `htmlspecialchars()` para escapar los caracteres especiales antes de mostrar los datos.
+
+En `solucion/comentarios.php` se aplicó esta función al correo electrónico y al texto de los comentarios. También se sustituyó la inserción directa por una consulta preparada mediante `prepare()` y `execute()`, se validó que el comentario no estuviera vacío y que no superase los 500 caracteres, y se añadió una redirección HTTP 303 para evitar el reenvío del formulario.
+
+En `solucion/login.php` se aplicó `e()` al mensaje mostrado en pantalla para evitar que se interprete contenido HTML o JavaScript.
+
+### 5. Comprobaciones
+
+- Al introducir `<script>alert(1)</script>` en los comentarios de `solucion/comentarios.php`, el código aparece como texto y no se ejecuta.
+- Los comentarios normales se guardan y muestran correctamente.
+- Se comprobó que un comentario con apóstrofes, como `L'aula de prácticas funciona correctamente.`, se guarda sin errores.
+- El mensaje del inicio de sesión utiliza `e()` para evitar la interpretación de etiquetas HTML.
+
+### 6. Evidencias
+
+**Evidencia 1. Acceso a la cookie de sesión**
+
+Se comprueba que JavaScript puede acceder a la cookie de sesión en la versión inicial.
+
+![E2 - Cookie de sesión](Practica-RA6/Laboratorio/evidencias/E2-01-xss-cookie-sesion.png)
+
+**Evidencia 2. Código XSS sin filtrar**
+
+Se observa el código JavaScript introducido directamente en el HTML de la versión inicial.
+
+![E2 - Código XSS sin filtrar](Practica-RA6/Laboratorio/evidencias/E2-02-codigo-xss-sin-filtrar.png)
+
+**Evidencia 3. XSS reflejado en el login**
+
+Se comprueba que la etiqueta HTML introducida en el campo de correo se interpreta en el mensaje de error.
+
+![E2 - XSS reflejado](Practica-RA6/Laboratorio/evidencias/E2-03-xss-reflejado-login.png)
+
+**Evidencia 4. XSS bloqueado**
+
+Se comprueba que el código JavaScript aparece como texto en la versión corregida y no se ejecuta.
+
+![E2 - XSS bloqueado](Practica-RA6/Laboratorio/evidencias/E2-04-xss-bloqueado.png)
+
 ---
 
 ## Ejercicios pendientes
 
-# Ejercicios pendientes
-
 - [x] E1b – Inyección SQL en el buscador.
-- [ ] E2 – XSS.
+- [x] E2 – XSS.
 - [ ] E2b – XSS reflejado.
 - [ ] E3 – Validación en el servidor.
 - [ ] E3b – Validación de productos.

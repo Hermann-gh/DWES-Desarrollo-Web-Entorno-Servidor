@@ -16,3 +16,8 @@ function pdo(): PDO {
     return $pdo;
 }
 session_start();                          // ❌ sin HttpOnly/SameSite/strict_mode (UT6 3.2)
+
+// Escapa caracteres especiales para evitar ataques XSS al mostrar datos.
+function e(?string $texto): string {
+    return htmlspecialchars($texto ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
