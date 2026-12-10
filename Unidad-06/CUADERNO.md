@@ -494,6 +494,64 @@ Se comprueba que el formulario permite cambiar correctamente el correo electrón
 
 ![E4b - Cambio de email correcto](Practica-RA6/Laboratorio/evidencias/E4b-04-cambio-email-correcto.png)
 
+## E5 · Orden de listados y descargas sin travesía de rutas
+
+### 1. Vulnerabilidades detectadas
+
+En la versión inicial se detectaron dos problemas:
+
+- **Inyección SQL en ORDER BY:** el parámetro `orden` se concatenaba directamente en la consulta, permitiendo introducir expresiones SQL.
+- **Travesía de directorios:** el parámetro `f` se utilizaba directamente para construir la ruta del fichero, permitiendo acceder a archivos fuera de la carpeta de facturas.
+
+### 2. Soluciones aplicadas
+
+**listado.php**
+
+- Se ha creado una lista blanca con las columnas permitidas: `nombre`, `precio_cent` y `stock`.
+- Se limita el sentido de ordenación a `ASC` o `DESC`.
+- Se valida el límite de resultados entre 1 y 100.
+- El límite se envía como parámetro entero mediante `PDO::PARAM_INT`.
+
+**descarga.php**
+
+- Se exige que el usuario haya iniciado sesión.
+- Se utiliza `basename()` para obtener únicamente el nombre del archivo.
+- Se comprueba la ruta real mediante `realpath()` y `str_starts_with()`.
+- Se consulta la tabla `facturas` para comprobar que el fichero pertenece al usuario o que este tiene el rol de administrador.
+- Se responde con HTTP 404 cuando el acceso no está permitido.
+
+### 3. Comprobaciones realizadas
+
+| Prueba | Resultado |
+|---|---|
+| Ordenación mediante una subconsulta SQL | Se aplica el orden predeterminado por nombre. |
+| Ordenación por precio ascendente y límite de 3 | Devuelve los tres productos más baratos. |
+| Límite superior a 100 | Se aplica el límite predeterminado de 50. |
+| Descarga sin iniciar sesión | Bloqueada. |
+| Acceso mediante `../data/secreto.txt` | Bloqueado con HTTP 404. |
+| Ana intenta descargar la factura de Luis | Bloqueado con HTTP 404. |
+| Ana descarga su propia factura | Descarga correcta. |
+
+### 4. Evidencias
+
+**Evidencia 1. Listado de productos protegido**
+
+Se comprueba que el listado de productos funciona correctamente en la versión protegida.
+
+![E5 - Listado protegido](Practica-RA6/Laboratorio/evidencias/E5-01-listado-protegido.png)
+
+**Evidencia 2. Ordenación y límite de resultados**
+
+Se comprueba que los productos se ordenan correctamente por precio ascendente y que se aplica el límite solicitado.
+
+![E5 - Ordenación validada](Practica-RA6/Laboratorio/evidencias/E5-02-ordenacion-validada.png)
+
+**Evidencia 3. Bloqueo de la travesía de directorios**
+
+Se comprueba que la aplicación rechaza el intento de acceder a un fichero situado fuera de la carpeta de facturas.
+
+![E5 - Travesía de directorios bloqueada](Practica-RA6/Laboratorio/evidencias/E5-03-travesia-bloqueada.png)
+
 ---
 
 ## Ejercicios pendientes
@@ -505,7 +563,7 @@ Se comprueba que el formulario permite cambiar correctamente el correo electrón
 - [x] E3b – Validación de productos.
 - [x] E4 – Protección CSRF.
 - [x] E4b – Cambio de email.
-- [ ] E5 – Orden y descargas.
+- [x] E5 – Orden y descargas.
 - [ ] E5b – Usuarios y adjuntos.
 - [ ] E6 – Transacciones y concurrencia.
 - [ ] E6b – Pedidos.
