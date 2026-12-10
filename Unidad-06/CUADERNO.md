@@ -613,6 +613,79 @@ Además, cualquier usuario podía consultar el listado de usuarios, aunque no tu
 **Evidencia 5. Descarga correcta del adjunto**
 
 ![E5b - Descarga correcta](Practica-RA6/Laboratorio/evidencias/E5b-05-descarga-adjunto-correcta.png)
+
+## E6. Que no desaparezca el dinero: transacciones y concurrencia
+
+### Objetivo
+
+Evitar que una operación económica quede incompleta si se produce un error y proteger el stock frente a compras simultáneas.
+
+### E6.1. Transferencias bancarias
+
+**Vulnerabilidad detectada:**
+
+La versión inicial realizaba dos operaciones independientes: descontar el dinero de la cuenta de origen e ingresarlo en la cuenta de destino. Si se producía un error después del descuento, el dinero desaparecía.
+
+**Solución aplicada:**
+
+Se ha utilizado una transacción PDO mediante `beginTransaction()`, `commit()` y `rollBack()`.
+
+- Se inicia una transacción antes de modificar las cuentas.
+- Se comprueba que la cuenta de origen tenga saldo suficiente.
+- Se realiza el descuento y el ingreso.
+- Si se produce un error, se ejecuta `rollBack()` para deshacer los cambios.
+- Los errores técnicos se registran mediante `error_log()` y se muestra un mensaje genérico.
+
+**Comprobación:**
+
+Se ha simulado un fallo después de descontar el dinero.
+
+- Versión inicial: se descontaron 10 € de la cuenta de origen sin ingresarlos en la cuenta de destino.
+- Versión protegida: la transacción revirtió el descuento y evitó que desapareciera el dinero.
+
+### E6.2. Compras simultáneas
+
+**Vulnerabilidad detectada:**
+
+La versión inicial consultaba el stock y después lo actualizaba en dos operaciones separadas. Varias peticiones simultáneas podían leer el mismo stock y aceptar compras que superasen las unidades disponibles.
+
+**Solución aplicada:**
+
+Se ha utilizado una actualización atómica:
+
+`UPDATE productos SET stock = stock - 1 WHERE id = ? AND stock > 0`
+
+La comprobación de existencias y el descuento se realizan en una única consulta. Se comprueba `rowCount()` para detectar si no se ha podido actualizar ningún producto. En ese caso, se devuelve HTTP 409.
+
+**Comprobación:**
+
+Se han lanzado tres peticiones simultáneas para comprar un ratón (ID 2), con una única unidad disponible.
+
+- Versión inicial: las tres peticiones devolvieron HTTP 200 y aceptaron la compra.
+- Versión protegida: una petición devolvió HTTP 200 y las otras dos HTTP 409 (Sin existencias).
+
+El stock final quedó correctamente a 0.
+
+### Evidencias
+
+### 4. Evidencias
+
+**Evidencia 1. Transferencia inicial: pérdida de dinero**
+
+![E6 - Transferencia inicial](Practica-RA6/Laboratorio/evidencias/E6-01-transferencia-inicial-dinero-perdido.png)
+
+**Evidencia 2. Transferencia protegida mediante rollback**
+
+![E6 - Transferencia protegida](Practica-RA6/Laboratorio/evidencias/E6-02-transferencia-protegida-rollback.png)
+
+**Evidencia 3. Concurrencia en la versión inicial**
+
+![E6 - Concurrencia inicial](Practica-RA6/Laboratorio/evidencias/E6-03-concurrencia-inicial.png)
+
+**Evidencia 4. Concurrencia en la versión protegida**
+
+![E6 - Concurrencia protegida](Practica-RA6/Laboratorio/evidencias/E6-04-concurrencia-protegida.png)
+
 ---
 
 ## Ejercicios pendientes
@@ -626,7 +699,7 @@ Además, cualquier usuario podía consultar el listado de usuarios, aunque no tu
 - [x] E4b – Cambio de email.
 - [x] E5 – Orden y descargas.
 - [x] E5b – Usuarios y adjuntos.
-- [ ] E6 – Transacciones y concurrencia.
+- [x] E6 – Transacciones y concurrencia.
 - [ ] E6b – Pedidos.
 - [ ] E7 – Contraseñas y sesión.
 - [ ] E7b – Cambio de contraseña.
