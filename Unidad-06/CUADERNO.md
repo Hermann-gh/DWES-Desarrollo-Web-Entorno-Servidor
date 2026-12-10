@@ -439,6 +439,61 @@ Se comprueba que la versión protegida rechaza la petición que no incluye un to
 Se comprueba que el formulario de comentarios permite publicar correctamente cuando se envía el token CSRF válido.
 
 ![E4 - Comentario legítimo](Practica-RA6/Laboratorio/evidencias/E4-03-csrf-comentario-legitimo.png)
+
+## E4b – Protección CSRF en el cambio de email
+
+### 1. Objetivo
+Proteger el formulario de cambio de email para impedir que una página externa pueda modificar los datos de una cuenta aprovechando una sesión autenticada.
+
+### 2. Vulnerabilidad inicial
+El archivo `inicial/cambiar_email.php` permitía cambiar el correo electrónico mediante una petición POST sin comprobar ningún token CSRF.
+
+Se creó un formulario HTML oculto (`ataque_email.html`) que enviaba automáticamente un correo controlado por el atacante. La petición consiguió modificar el email de Ana.
+
+### 3. Solución aplicada
+Se creó `solucion/cambiar_email.php`, incorporando:
+- Comprobación de sesión iniciada.
+- Verificación del token CSRF mediante `csrf_verificar()`.
+- Inclusión del campo oculto mediante `csrf_campo()`.
+- Validación del correo con `FILTER_VALIDATE_EMAIL`.
+- Control de emails duplicados mediante la captura de excepciones PDO con SQLSTATE `23000`.
+- Respuestas HTTP 419 para peticiones sin token válido y HTTP 422 para datos no válidos o emails duplicados.
+
+Queda pendiente incorporar `requiere_login()` en E8 y `registrar_evento()` en E9, cuando se implementen esas funciones.
+
+### 4. Comprobaciones realizadas
+- El ataque contra la versión inicial consiguió modificar el email de Ana.
+- La petición sin token contra la solución fue rechazada con HTTP 419.
+- Se comprobó que el correo no cambiaba tras el ataque bloqueado.
+- El formulario legítimo permitió cambiar el correo correctamente.
+- El intento de utilizar un email ya registrado fue rechazado con HTTP 422.
+
+### 5. Evidencias
+
+**Evidencia 1. Cambio de email sin protección CSRF**
+
+Se comprueba que el formulario de ataque consigue modificar el correo electrónico de Ana en la versión inicial.
+
+![E4b - Ataque CSRF inicial](Practica-RA6/Laboratorio/evidencias/E4b-01-cambio-email-inicial.png)
+
+**Evidencia 2. Comprobación del email modificado**
+
+Se comprueba en la base de datos que el ataque ha conseguido modificar el correo electrónico de la cuenta de Ana.
+
+![E4b - Email modificado](Practica-RA6/Laboratorio/evidencias/E4b-02-email-modificado-db.png)
+
+**Evidencia 3. Bloqueo de petición sin token**
+
+Se comprueba que la versión protegida rechaza la petición que no incluye un token CSRF válido mediante una respuesta HTTP 419.
+
+![E4b - CSRF bloqueado](Practica-RA6/Laboratorio/evidencias/E4b-03-csrf-bloqueado.png)
+
+**Evidencia 4. Funcionamiento del formulario legítimo**
+
+Se comprueba que el formulario permite cambiar correctamente el correo electrónico cuando se envía un token CSRF válido.
+
+![E4b - Cambio de email correcto](Practica-RA6/Laboratorio/evidencias/E4b-04-cambio-email-correcto.png)
+
 ---
 
 ## Ejercicios pendientes
@@ -449,7 +504,7 @@ Se comprueba que el formulario de comentarios permite publicar correctamente cua
 - [x] E3 – Validación en el servidor.
 - [x] E3b – Validación de productos.
 - [x] E4 – Protección CSRF.
-- [ ] E4b – Cambio de email.
+- [x] E4b – Cambio de email.
 - [ ] E5 – Orden y descargas.
 - [ ] E5b – Usuarios y adjuntos.
 - [ ] E6 – Transacciones y concurrencia.
