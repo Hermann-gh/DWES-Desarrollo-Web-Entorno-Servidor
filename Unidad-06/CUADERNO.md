@@ -552,6 +552,67 @@ Se comprueba que la aplicación rechaza el intento de acceder a un fichero situa
 
 ![E5 - Travesía de directorios bloqueada](Practica-RA6/Laboratorio/evidencias/E5-03-travesia-bloqueada.png)
 
+## E5b · Orden de usuarios y descarga de adjuntos
+
+### 1. Vulnerabilidades detectadas
+
+En la versión inicial se encontraron dos problemas:
+
+- **Inyección SQL en la ordenación de usuarios:** los parámetros `orden` y `dir` se concatenaban directamente en la consulta SQL.
+- **Travesía de directorios:** el parámetro `f` permitía acceder a archivos situados fuera de la carpeta `adjuntos/`.
+
+Además, cualquier usuario podía consultar el listado de usuarios, aunque no tuviera permisos de administrador.
+
+### 2. Soluciones aplicadas
+
+**usuarios.php**
+
+- Se ha creado una lista blanca que permite ordenar únicamente por `email` y `rol`.
+- Se limita el sentido de ordenación a `ASC` o `DESC`.
+- Se comprueba que el usuario tenga el rol de administrador.
+- Si no tiene permisos, se devuelve HTTP 403.
+
+**adjunto.php**
+
+- Se comprueba que el usuario haya iniciado sesión.
+- Se utiliza `basename()` para obtener únicamente el nombre del archivo.
+- Se comprueba la ruta real con `realpath()`.
+- Se utiliza `str_starts_with()` para verificar que el archivo permanece dentro de `adjuntos/`.
+- Si el archivo no existe o está fuera de la carpeta permitida, se devuelve HTTP 404.
+- Se utiliza `Content-Disposition: attachment` para forzar la descarga.
+
+**Nota:** La comprobación manual de sesión se sustituirá por `requiere_login()` cuando implementemos esta función en E8.
+
+### 3. Comprobaciones realizadas
+
+| Ataque o prueba | Respuesta antes | Respuesta después |
+|---|---|---|
+| Alumno consulta `usuarios.php` | Podía consultar el listado de usuarios. | HTTP 403: acceso denegado. |
+| Inyección mediante `orden=(SELECT hash FROM usuarios LIMIT 1)` | La subconsulta era aceptada por la consulta SQL y se mostraba el listado. | Se ignora el criterio no permitido y se ordena por email. |
+| Acceso mediante `f=../data/secreto.txt` | Se mostraba el contenido del fichero protegido. | HTTP 404: no encontrado. |
+| Descarga de `normas-aula.txt` | El archivo se mostraba directamente. | El navegador descarga el archivo como adjunto. |
+
+### 4. Evidencias
+
+**Evidencia 1. Acceso de alumnos bloqueado**
+
+![E5b - Acceso de alumnos bloqueado](Practica-RA6/Laboratorio/evidencias/E5b-01-acceso-alumnos-bloqueado.png)
+
+**Evidencia 2. Inyección en la ordenación bloqueada**
+
+![E5b - Inyección en ordenación bloqueada](Practica-RA6/Laboratorio/evidencias/E5b-02-inyeccion-ordenacion-bloqueada.png)
+
+**Evidencia 3. Travesía de directorios en la versión inicial**
+
+![E5b - Travesía inicial](Practica-RA6/Laboratorio/evidencias/E5b-03-travesia-inicial-adjunto.png)
+
+**Evidencia 4. Travesía de directorios bloqueada**
+
+![E5b - Travesía bloqueada](Practica-RA6/Laboratorio/evidencias/E5b-04-travesia-bloqueada.png)
+
+**Evidencia 5. Descarga correcta del adjunto**
+
+![E5b - Descarga correcta](Practica-RA6/Laboratorio/evidencias/E5b-05-descarga-adjunto-correcta.png)
 ---
 
 ## Ejercicios pendientes
@@ -564,7 +625,7 @@ Se comprueba que la aplicación rechaza el intento de acceder a un fichero situa
 - [x] E4 – Protección CSRF.
 - [x] E4b – Cambio de email.
 - [x] E5 – Orden y descargas.
-- [ ] E5b – Usuarios y adjuntos.
+- [x] E5b – Usuarios y adjuntos.
 - [ ] E6 – Transacciones y concurrencia.
 - [ ] E6b – Pedidos.
 - [ ] E7 – Contraseñas y sesión.
