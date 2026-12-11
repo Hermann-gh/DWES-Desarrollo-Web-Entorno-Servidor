@@ -686,6 +686,52 @@ El stock final quedó correctamente a 0.
 
 ![E6 - Concurrencia protegida](Practica-RA6/Laboratorio/evidencias/E6-04-concurrencia-protegida.png)
 
+## E6b. Creación de pedidos mediante transacciones y control de stock
+
+### Vulnerabilidades detectadas
+
+La versión inicial de `pedido.php` realizaba tres operaciones independientes: crear el pedido, descontar el stock e insertar la línea del pedido.
+
+Esto provocaba varios riesgos:
+- Si se producía un error durante el proceso, podía quedar un pedido incompleto.
+- El stock podía descontarse sin que se registrase correctamente el pedido.
+- No se comprobaba que existiesen unidades suficientes, permitiendo que el stock pudiera quedar negativo.
+- No se validaban los datos de entrada ni se protegía la petición frente a ataques CSRF.
+
+### Soluciones aplicadas
+
+Se ha protegido el proceso mediante una transacción PDO:
+
+- `beginTransaction()`: inicia la transacción.
+- `commit()`: confirma todas las operaciones cuando terminan correctamente.
+- `rollBack()`: deshace los cambios si se produce un error.
+- Se utiliza una actualización condicional del stock para descontar unidades únicamente cuando hay existencias suficientes.
+- Se valida que el identificador del producto sea válido y que la cantidad esté entre 1 y 20.
+- Se incorpora la comprobación del token CSRF mediante `csrf_verificar()`.
+- Los errores técnicos se registran mediante `error_log()` y se muestra un mensaje genérico al usuario.
+
+### Comprobaciones realizadas
+
+| Prueba | Resultado |
+|---|---|
+| Fallo simulado durante la creación del pedido | Se ejecuta el rollback y no queda ningún pedido incompleto. El stock permanece en 5 unidades. |
+| Creación de un pedido válido de 2 unidades | Pedido creado correctamente, línea registrada y stock reducido de 5 a 3 unidades. |
+| Solicitud de 4 unidades cuando solo quedan 3 | Petición rechazada con HTTP 409 Conflict. No se permite superar el stock disponible. |
+
+### Evidencias
+
+**Evidencia 1. Fallo simulado y rollback del pedido**
+
+![E6b - Pedido rollback](Practica-RA6/Laboratorio/evidencias/E6b-01-pedido-rollback.png)
+
+**Evidencia 2. Creación correcta del pedido**
+
+![E6b - Pedido creado](Practica-RA6/Laboratorio/evidencias/E6b-02-pedido-creado-correctamente.png)
+
+**Evidencia 3. Pedido rechazado por falta de stock**
+
+![E6b - Stock insuficiente](Practica-RA6/Laboratorio/evidencias/E6b-03-pedido-stock-insuficiente.png)
+
 ---
 
 ## Ejercicios pendientes
@@ -700,7 +746,7 @@ El stock final quedó correctamente a 0.
 - [x] E5 – Orden y descargas.
 - [x] E5b – Usuarios y adjuntos.
 - [x] E6 – Transacciones y concurrencia.
-- [ ] E6b – Pedidos.
+- [x] E6b – Pedidos.
 - [ ] E7 – Contraseñas y sesión.
 - [ ] E7b – Cambio de contraseña.
 - [ ] E8 – Autorización y límite de intentos.
