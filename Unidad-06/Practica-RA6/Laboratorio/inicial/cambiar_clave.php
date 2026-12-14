@@ -10,3 +10,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     pdo()->prepare('UPDATE usuarios SET hash = ? WHERE id = ?')->execute([sha1($_POST['nueva']), $_SESSION['usuario_id']]);
     echo 'Clave cambiada';
 }
+
+?>
+<!doctype html>
+<meta charset="utf-8">
+<title>Cambiar contraseña</title>
+
+<h1>Cambiar contraseña</h1>
+
+<form method="post">
+    <input type="password" name="actual" placeholder="Contraseña actual" required>
+    <input type="password" name="nueva" placeholder="Nueva contraseña" required>
+    <button type="submit">Cambiar contraseña</button>
+</form>

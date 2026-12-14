@@ -733,6 +733,7 @@ Se ha protegido el proceso mediante una transacción PDO:
 ![E6b - Stock insuficiente](Practica-RA6/Laboratorio/evidencias/E6b-03-pedido-stock-insuficiente.png)
 
 
+
 ## E7 · Contraseñas con Argon2id y sesión segura
 
 ### Cambios realizados
@@ -749,22 +750,28 @@ Se ha protegido el proceso mediante una transacción PDO:
 ### Comprobaciones y evidencias
 
 1. **Migración de contraseña:** Ana pudo iniciar sesión con su contraseña habitual y su hash pasó de MD5 a Argon2id (`$argon2id$`).
-   - Evidencia: `E7-01-migracion-hash-argon2id.png`
+   
+   ![Migración del hash a Argon2id](Practica-RA6/Laboratorio/evidencias/E7-01-migracion-hash-argon2id.png)
 
 2. **Seguridad de sesión:** se comprobó que la cookie PHPSESSID tiene activados HttpOnly y SameSite=Lax.
-   - Evidencia: `E7-02-cookie-sesion-segura.png`
+   
+   ![Cookie de sesión segura](Practica-RA6/Laboratorio/evidencias/E7-02-cookie-sesion-segura.png)
 
 3. **Transferencia autorizada:** Ana pudo realizar una transferencia desde su propia cuenta.
-   - Evidencia: `E7-03-transferencia-autorizada.png`
+   
+   ![Transferencia autorizada](Practica-RA6/Laboratorio/evidencias/E7-03-transferencia-autorizada.png)
 
 4. **Acceso a cuenta ajena:** se intentó utilizar una cuenta perteneciente a otro usuario. La aplicación bloqueó la operación con HTTP 403.
-   - Evidencia: `E7-04-transferencia-cuenta-ajena-bloqueada.png`
+   
+   ![Acceso a cuenta ajena bloqueado](Practica-RA6/Laboratorio/evidencias/E7-04-transferencia-cuenta-ajena-bloqueada.png)
 
 5. **Protección CSRF:** una petición POST sin token fue rechazada con HTTP 403 y el mensaje de token no válido.
-   - Evidencia: `E7-05-csrf-bloqueado.png`
+   
+   ![Petición CSRF bloqueada](Practica-RA6/Laboratorio/evidencias/E7-05-csrf-bloqueado.png)
 
 6. **Transferencia legítima con token:** se repitió la operación utilizando una sesión autenticada y un token válido. La aplicación respondió HTTP 200 y confirmó la transferencia.
-   - Evidencia: `E7-06-transferencia-legitima-csrf.png`
+   
+   ![Transferencia legítima con CSRF](Practica-RA6/Laboratorio/evidencias/E7-06-transferencia-legitima-csrf.png)
 
 ### Resultado
 
@@ -773,6 +780,70 @@ Se comprobó la migración de contraseñas a Argon2id, la configuración segura 
 También se verificó que las peticiones sin token CSRF quedan bloqueadas y que las transferencias legítimas siguen funcionando.
 
 Nota: se utiliza HTTP 403 para rechazar las peticiones CSRF porque la instalación local de Apache devolvía HTTP 500 al utilizar el código 419.
+
+
+## E7b. Cambio seguro de contraseña
+
+### Objetivo
+
+Proteger el cambio de contraseña frente a contraseñas débiles y comprobaciones inseguras. Se utiliza `password_hash()` con Argon2id para almacenar la nueva contraseña y `password_verify()` para verificar los hashes modernos, manteniendo compatibilidad con los hashes MD5 antiguos.
+
+### Cambios realizados
+
+En `solucion/cambiar_clave.php` se han aplicado las siguientes medidas:
+
+- Se comprueba que el usuario haya iniciado sesión mediante `requiere_login()`.
+- Se verifica el token CSRF antes de procesar el cambio.
+- Se exige una longitud mínima de 12 caracteres para la nueva contraseña.
+- Se comprueba la contraseña actual aceptando hashes MD5 antiguos mediante `hash_equals()` y hashes modernos mediante `password_verify()`.
+- Se genera el nuevo hash utilizando Argon2id. Si no está disponible, se utiliza BCrypt con coste 12.
+- Se actualiza la contraseña en la base de datos mediante una consulta preparada.
+- Se regenera el identificador de sesión mediante `session_regenerate_id(true)`.
+
+### Comprobaciones realizadas
+
+1. **Vulnerabilidad inicial:** se cambió la contraseña de Luis por una clave de un solo carácter (`a`). La versión inicial almacenó el resultado mediante SHA-1, generando un hash de 40 caracteres.
+2. **Validación del formulario:** el formulario impidió introducir una contraseña inferior a 12 caracteres.
+3. **Validación del servidor:** se envió una petición POST directa desde PowerShell con una contraseña de 6 caracteres. El servidor respondió con HTTP 422.
+4. **Contraseña actual incorrecta:** se intentó cambiar la contraseña utilizando una clave actual incorrecta. El servidor respondió con HTTP 403.
+5. **Cambio correcto:** se cambió la contraseña de Luis utilizando una contraseña válida. El servidor respondió con HTTP 200.
+6. **Almacenamiento seguro:** se comprobó en la base de datos que el nuevo hash comenzaba por `$argon2id$`.
+7. **Inicio de sesión:** se comprobó que Luis podía iniciar sesión correctamente utilizando su nueva contraseña.
+
+
+### Evidencias
+
+1. **Hash SHA-1 inicial:** se comprobó el hash de 40 caracteres generado por la versión vulnerable.
+   
+   ![Hash SHA-1 inicial](Practica-RA6/Laboratorio/evidencias/E7b-01-hash-sha1-inicial.png)
+
+2. **Validación del formulario:** se comprobó que el formulario impide introducir contraseñas inferiores a 12 caracteres.
+   
+   ![Validación de longitud en el navegador](Practica-RA6/Laboratorio/evidencias/E7b-02-validacion-longitud-navegador.png)
+
+3. **Validación del servidor:** se envió una petición POST directa desde PowerShell con una contraseña de 6 caracteres. El servidor respondió HTTP 422.
+   
+   ![Validación de longitud en el servidor](Practica-RA6/Laboratorio/evidencias/E7b-03-validacion-longitud-servidor.png)
+
+4. **Contraseña actual incorrecta:** se intentó cambiar la contraseña utilizando una clave actual incorrecta. El servidor respondió HTTP 403.
+   
+   ![Contraseña actual incorrecta](Practica-RA6/Laboratorio/evidencias/E7b-04-contrasena-actual-incorrecta.png)
+
+5. **Almacenamiento seguro:** se comprobó en la base de datos que el nuevo hash comenzaba por `$argon2id$`.
+   
+   ![Hash Argon2id](Practica-RA6/Laboratorio/evidencias/E7b-05-hash-argon2id.png)
+
+6. **Inicio de sesión:** se comprobó que Luis podía iniciar sesión correctamente utilizando su nueva contraseña.
+   
+   ![Inicio de sesión con nueva contraseña](Practica-RA6/Laboratorio/evidencias/E7b-06-login-nueva-contrasena.png)
+
+
+### Resultado
+
+Se ha protegido el cambio de contraseña mediante validaciones en cliente y servidor, comprobación segura de la contraseña actual, almacenamiento mediante Argon2id y regeneración de la sesión.
+
+**Pendiente:** incorporar el registro de eventos mediante `registrar_evento()`, cuya implementación corresponde al ejercicio E9.
+
 
 
 ---
@@ -791,7 +862,7 @@ Nota: se utiliza HTTP 403 para rechazar las peticiones CSRF porque la instalaci�
 - [x] E6 – Transacciones y concurrencia.
 - [x] E6b – Pedidos.
 - [x] E7 – Contraseñas y sesión.
-- [ ] E7b – Cambio de contraseña.
+- [x] E7b – Cambio de contraseña.
 - [ ] E8 – Autorización y límite de intentos.
 - [ ] E8b – Movimientos.
 - [ ] E9 – Despliegue y seguridad.
