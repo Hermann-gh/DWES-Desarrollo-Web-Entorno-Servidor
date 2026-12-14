@@ -897,6 +897,55 @@ En `solucion/factura.php` y `solucion/login.php` se han aplicado las siguientes 
 
 Se ha protegido el acceso a las facturas mediante autorización por propietario y permisos de administrador, evitando accesos IDOR. También se ha incorporado un límite de intentos de inicio de sesión con bloqueo temporal para dificultar los ataques de fuerza bruta.
 
+## E8b. IDOR en los movimientos de una cuenta
+
+### Objetivo
+
+Proteger el acceso a los movimientos bancarios mediante comprobaciones de autorización por cuenta, evitando que un usuario pueda consultar los movimientos de otra persona modificando el identificador de la URL.
+
+### Cambios realizados
+
+En `solucion/movimientos.php` se han aplicado las siguientes medidas:
+
+- Se utiliza `requiere_login()` para comprobar que el usuario ha iniciado sesión.
+- Se valida el identificador de la cuenta mediante `FILTER_VALIDATE_INT`, exigiendo un entero mayor o igual que 1.
+- Se consulta el titular de la cuenta antes de recuperar sus movimientos.
+- Se comprueba que la cuenta pertenezca al usuario autenticado o que este tenga el rol de administrador.
+- Se devuelve HTTP 404 cuando la cuenta no existe o el usuario no tiene autorización.
+- Se realiza la consulta de movimientos únicamente después de verificar los permisos.
+- Se mantiene la respuesta en formato JSON.
+
+### Comprobaciones realizadas
+
+1. **Vulnerabilidad IDOR inicial:** se inició sesión como Luis y se accedió a `inicial/movimientos.php?cuenta=1`, mostrando los movimientos de Ana sin comprobar la propiedad de la cuenta.
+2. **Acceso no autorizado:** se comprobó que Luis recibía HTTP 404 al intentar consultar los movimientos de la cuenta de Ana (`cuenta=1`).
+3. **Acceso a cuenta propia:** se comprobó que Luis podía consultar correctamente los movimientos de su cuenta (`cuenta=2`).
+4. **Acceso de administrador:** se comprobó que el administrador podía consultar los movimientos de la cuenta de Ana.
+
+### Evidencias
+
+1. **Vulnerabilidad IDOR inicial:** Luis podía consultar los movimientos de Ana desde la versión inicial.
+
+   ![IDOR inicial](Practica-RA6/Laboratorio/evidencias/E8b-01-IDOR-movimientos-ajenos.png)
+
+2. **Acceso no autorizado:** la versión protegida devuelve HTTP 404 al intentar consultar una cuenta ajena.
+
+   ![IDOR bloqueado](Practica-RA6/Laboratorio/evidencias/E8b-02-IDOR-bloqueado-404.png)
+
+3. **Acceso a cuenta propia:** Luis puede consultar los movimientos de su propia cuenta.
+
+   ![Cuenta propia](Practica-RA6/Laboratorio/evidencias/E8b-03-IDOR-cuenta-propia.png)
+
+4. **Acceso de administrador:** el administrador puede consultar los movimientos de Ana.
+
+   ![Acceso administrador](Practica-RA6/Laboratorio/evidencias/E8b-04-admin-acceso-cuenta-ajena.png)
+
+### Resultado
+
+Se ha protegido el acceso a los movimientos bancarios mediante autorización por propietario y permisos de administrador, evitando accesos IDOR. Se utiliza HTTP 404 en lugar de HTTP 403 para no revelar si una cuenta ajena existe.
+
+Queda pendiente incorporar el registro del evento `acceso_denegado` mediante `registrar_evento()`, función que se implementará en E9.
+
 ---
 
 ## Ejercicios pendientes
@@ -914,7 +963,7 @@ Se ha protegido el acceso a las facturas mediante autorización por propietario 
 - [x] E6b – Pedidos.
 - [x] E7 – Contraseñas y sesión.
 - [x] E7b – Cambio de contraseña.
-- [ ] E8 – Autorización y límite de intentos.
-- [ ] E8b – Movimientos.
+- [x] E8 – Autorización y límite de intentos.
+- [x] E8b – Movimientos.
 - [ ] E9 – Despliegue y seguridad.
 - [ ] E9b – Formulario de contacto.
