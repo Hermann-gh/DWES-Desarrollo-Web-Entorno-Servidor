@@ -732,6 +732,49 @@ Se ha protegido el proceso mediante una transacción PDO:
 
 ![E6b - Stock insuficiente](Practica-RA6/Laboratorio/evidencias/E6b-03-pedido-stock-insuficiente.png)
 
+
+## E7 · Contraseñas con Argon2id y sesión segura
+
+### Cambios realizados
+
+- Se sustituyó el almacenamiento de contraseñas mediante MD5 por `password_hash()` utilizando Argon2id.
+- Se adaptó el inicio de sesión para reconocer hashes MD5 antiguos, comprobarlos y migrarlos automáticamente a Argon2id.
+- Se incorporó `password_verify()` y `password_needs_rehash()` para verificar y actualizar hashes modernos.
+- Se configuró la sesión con `HttpOnly`, `SameSite=Lax` y `use_strict_mode`.
+- Se utilizó `session_regenerate_id(true)` después de iniciar sesión correctamente.
+- Se guardó únicamente `usuario_id` en la sesión.
+- Se añadieron `usuario_actual()` y `requiere_login()` para consultar la identidad y el rol directamente en la base de datos.
+- Se actualizaron `descarga.php` y `transferencia.php` para utilizar la autenticación y autorización actuales.
+
+### Comprobaciones y evidencias
+
+1. **Migración de contraseña:** Ana pudo iniciar sesión con su contraseña habitual y su hash pasó de MD5 a Argon2id (`$argon2id$`).
+   - Evidencia: `E7-01-migracion-hash-argon2id.png`
+
+2. **Seguridad de sesión:** se comprobó que la cookie PHPSESSID tiene activados HttpOnly y SameSite=Lax.
+   - Evidencia: `E7-02-cookie-sesion-segura.png`
+
+3. **Transferencia autorizada:** Ana pudo realizar una transferencia desde su propia cuenta.
+   - Evidencia: `E7-03-transferencia-autorizada.png`
+
+4. **Acceso a cuenta ajena:** se intentó utilizar una cuenta perteneciente a otro usuario. La aplicación bloqueó la operación con HTTP 403.
+   - Evidencia: `E7-04-transferencia-cuenta-ajena-bloqueada.png`
+
+5. **Protección CSRF:** una petición POST sin token fue rechazada con HTTP 403 y el mensaje de token no válido.
+   - Evidencia: `E7-05-csrf-bloqueado.png`
+
+6. **Transferencia legítima con token:** se repitió la operación utilizando una sesión autenticada y un token válido. La aplicación respondió HTTP 200 y confirmó la transferencia.
+   - Evidencia: `E7-06-transferencia-legitima-csrf.png`
+
+### Resultado
+
+Se comprobó la migración de contraseñas a Argon2id, la configuración segura de sesiones y la autorización de operaciones según el usuario autenticado.
+
+También se verificó que las peticiones sin token CSRF quedan bloqueadas y que las transferencias legítimas siguen funcionando.
+
+Nota: se utiliza HTTP 403 para rechazar las peticiones CSRF porque la instalación local de Apache devolvía HTTP 500 al utilizar el código 419.
+
+
 ---
 
 ## Ejercicios pendientes
@@ -747,7 +790,7 @@ Se ha protegido el proceso mediante una transacción PDO:
 - [x] E5b – Usuarios y adjuntos.
 - [x] E6 – Transacciones y concurrencia.
 - [x] E6b – Pedidos.
-- [ ] E7 – Contraseñas y sesión.
+- [x] E7 – Contraseñas y sesión.
 - [ ] E7b – Cambio de contraseña.
 - [ ] E8 – Autorización y límite de intentos.
 - [ ] E8b – Movimientos.
