@@ -1,14 +1,18 @@
 <?php
 require __DIR__ . '/seguridad.php';
 
-// Comprobamos que el usuario haya iniciado sesión.
-if (!isset($_SESSION['usuario_id'])) {
-    http_response_code(401);
-    exit('Inicia sesión');
-}
+// E7: obtenemos los datos actuales del usuario desde la base de datos.
+$u = requiere_login();
 
 // Obtenemos la ruta real de la carpeta de facturas.
-$base = realpath(__DIR__ . '/../facturas') . DIRECTORY_SEPARATOR;
+$directorio = realpath(__DIR__ . '/../facturas');
+
+if ($directorio === false) {
+    http_response_code(404);
+    exit('No encontrado');
+}
+
+$base = $directorio . DIRECTORY_SEPARATOR;
 
 // Nos quedamos únicamente con el nombre del archivo.
 $nombre = basename((string) ($_GET['f'] ?? ''));
@@ -17,7 +21,11 @@ $nombre = basename((string) ($_GET['f'] ?? ''));
 $ruta = realpath($base . $nombre);
 
 // Verificamos que el archivo exista y permanezca dentro de facturas.
-if ($ruta === false || !str_starts_with($ruta, $base)) {
+if (
+    $ruta === false ||
+    !is_file($ruta) ||
+    !str_starts_with($ruta, $base)
+) {
     http_response_code(404);
     exit('No encontrado');
 }
@@ -31,8 +39,8 @@ $propietario = $st->fetchColumn();
 if (
     $propietario === false ||
     (
-        (int) $propietario !== (int) $_SESSION['usuario_id'] &&
-        ($_SESSION['rol'] ?? '') !== 'admin'
+        (int) $propietario !== (int) $u['id'] &&
+        $u['rol'] !== 'admin'
     )
 ) {
     http_response_code(404);

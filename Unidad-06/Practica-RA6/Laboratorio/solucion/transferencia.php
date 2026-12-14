@@ -1,18 +1,47 @@
 <?php
 require __DIR__ . '/seguridad.php';
 
-// E6: protegemos la transferencia mediante una transacción.
-// Así, si cualquier operación falla, se deshacen todos los cambios.
+// E7: comprobamos la identidad del usuario desde la base de datos.
+$u = requiere_login();
 
-$origen  = (int) ($_POST['origen'] ?? 1);
-$destino = (int) ($_POST['destino'] ?? 2);
-$importe = (int) ($_POST['importe'] ?? 0); // Importe expresado en céntimos.
+// Solo permitimos realizar transferencias mediante POST.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit('Método no permitido');
+}
+
+// Verificamos el token para evitar ataques CSRF.
+csrf_verificar();
+
+// Recogemos los datos de la transferencia.
+$origen  = (int) ($_POST['origen'] ?? 0);
+$destino = (int) ($_POST['destino'] ?? 0);
+$importe = (int) ($_POST['importe'] ?? 0);
+
+// Comprobamos que los datos sean válidos.
+if ($origen < 1 || $destino < 1 || $origen === $destino || $importe < 1) {
+    http_response_code(422);
+    exit('Datos de transferencia no válidos');
+}
 
 $conexion = pdo();
 
 try {
     // Iniciamos la transacción: las operaciones se confirman todas juntas.
     $conexion->beginTransaction();
+
+    // Comprobamos que la cuenta de origen pertenece al usuario autenticado.
+    $st = $conexion->prepare(
+        'SELECT titular FROM cuentas WHERE id = ?'
+    );
+    $st->execute([$origen]);
+    $titular = $st->fetchColumn();
+
+    if ($titular === false || (int) $titular !== (int) $u['id']) {
+        $conexion->rollBack();
+        http_response_code(403);
+        exit('No tienes permiso para utilizar esta cuenta');
+    }
 
     // Descontamos el dinero solo si la cuenta tiene saldo suficiente.
     $resta = $conexion->prepare(
@@ -42,6 +71,7 @@ try {
     $conexion->commit();
 
     echo 'Transferencia hecha';
+
 } catch (Throwable $ex) {
     // Si algo falla, deshacemos los cambios pendientes.
     if ($conexion->inTransaction()) {

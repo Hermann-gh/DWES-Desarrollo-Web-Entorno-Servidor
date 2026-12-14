@@ -1,38 +1,94 @@
 <?php
 require __DIR__ . '/seguridad.php';
-// ❌ E1: inyección SQL por concatenación + contraseñas en MD5
+
+// E7: migración de contraseñas MD5 a Argon2id y sesión segura.
+
 $mensaje = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // E4: verificamos el token antes de procesar el inicio de sesión.
+
+    // Verificamos el token CSRF.
     csrf_verificar();
 
-$email = $_POST['email'] ?? '';
-$clave = $_POST['clave'] ?? '';
+    $email = $_POST['email'] ?? '';
+    $clave = $_POST['clave'] ?? '';
 
-// Protección contra inyección SQL mediante consultas preparadas.
-$st = pdo()->prepare('SELECT * FROM usuarios WHERE email = ?');
-$st->execute([$email]);
-$usuario = $st->fetch();
+    // Buscamos el usuario mediante una consulta preparada.
+    $st = pdo()->prepare('SELECT * FROM usuarios WHERE email = ?');
+    $st->execute([$email]);
+    $usuario = $st->fetch();
 
-// Comprobamos la contraseña en PHP.
-if ($usuario && md5($clave) !== $usuario['hash']) {
-    $usuario = false;
-}
+    $valida = false;
+
+    // Seleccionamos Argon2id o BCrypt como alternativa.
+    $algoritmo = defined('PASSWORD_ARGON2ID')
+        ? PASSWORD_ARGON2ID
+        : PASSWORD_BCRYPT;
+
+    $opciones = $algoritmo === PASSWORD_BCRYPT
+        ? ['cost' => 12]
+        : [];
+
     if ($usuario) {
+
+        // Detectamos si la contraseña todavía está almacenada en MD5.
+        if (preg_match('/^[a-f0-9]{32}$/i', $usuario['hash'])) {
+
+            // Comprobamos la contraseña antigua.
+            $valida = hash_equals($usuario['hash'], md5($clave));
+
+            // Si coincide, actualizamos el hash a Argon2id.
+            if ($valida) {
+                $nuevoHash = password_hash($clave, $algoritmo, $opciones);
+
+                pdo()->prepare('UPDATE usuarios SET hash = ? WHERE id = ?')
+                    ->execute([$nuevoHash, $usuario['id']]);
+            }
+
+        } else {
+
+            // Comprobamos las contraseñas almacenadas con un hash moderno.
+            $valida = password_verify($clave, $usuario['hash']);
+
+            // Actualizamos el hash si los parámetros necesitan mejorarse.
+            if (
+                $valida &&
+                password_needs_rehash($usuario['hash'], $algoritmo, $opciones)
+            ) {
+                $nuevoHash = password_hash($clave, $algoritmo, $opciones);
+
+                pdo()->prepare('UPDATE usuarios SET hash = ? WHERE id = ?')
+                    ->execute([$nuevoHash, $usuario['id']]);
+            }
+        }
+    }
+
+    if ($valida) {
+
+        // Regeneramos el identificador para evitar la fijación de sesión.
+        session_regenerate_id(true);
+
+        // Guardamos únicamente el identificador del usuario.
+        unset($_SESSION['rol']);
         $_SESSION['usuario_id'] = $usuario['id'];
-        $_SESSION['rol'] = $usuario['rol'];          // ❌ rol cacheado en sesión
+
         $mensaje = 'Bienvenido/a, ' . $usuario['email'];
+
     } else {
-        // Mensaje genérico para no revelar si una cuenta está registrada.
         $mensaje = 'Credenciales incorrectas';
     }
 }
 ?>
-<!doctype html><meta charset="utf-8"><title>Login</title>
+<!doctype html>
+<meta charset="utf-8">
+<title>Login</title>
+
 <h1>Acceso</h1>
 <p><?= e($mensaje) ?></p>
+
 <form method="post">
   <?= csrf_campo() ?>
-  <input name="email" placeholder="email"> <input name="clave" type="password" placeholder="clave">
+  <input name="email" placeholder="email">
+  <input name="clave" type="password" placeholder="clave">
   <button>Entrar</button>
 </form>
