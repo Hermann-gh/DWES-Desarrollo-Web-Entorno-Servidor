@@ -844,7 +844,58 @@ Se ha protegido el cambio de contraseña mediante validaciones en cliente y serv
 
 **Pendiente:** incorporar el registro de eventos mediante `registrar_evento()`, cuya implementación corresponde al ejercicio E9.
 
+## E8. Autorización por objeto y límite de intentos
 
+### Objetivo
+
+Proteger el acceso a las facturas mediante comprobaciones de autorización por usuario y limitar los intentos de inicio de sesión para prevenir ataques de fuerza bruta.
+
+### Cambios realizados
+
+En `solucion/factura.php` y `solucion/login.php` se han aplicado las siguientes medidas:
+
+- Se comprueba que el usuario haya iniciado sesión mediante `requiere_login()`.
+- Se valida el identificador de la factura mediante `FILTER_VALIDATE_INT`.
+- Se comprueba que la factura pertenezca al usuario autenticado o que este tenga el rol de administrador.
+- Se devuelve HTTP 404 cuando la factura no existe y HTTP 403 cuando el usuario no tiene autorización.
+- Se establece un máximo de 5 intentos fallidos de inicio de sesión.
+- Se configura un bloqueo temporal de 300 segundos (5 minutos) mediante los campos `intentos` y `bloqueado_hasta` de la tabla `usuarios`.
+- Se reinicia el contador cuando el inicio de sesión es correcto.
+- Se devuelve HTTP 429 cuando la cuenta permanece bloqueada.
+
+### Comprobaciones realizadas
+
+1. **Vulnerabilidad IDOR inicial:** se inició sesión como Ana y se accedió a `factura.php?id=2`, mostrando la factura de Luis sin comprobar su propiedad.
+2. **Autorización por usuario:** se comprobó que Ana podía acceder a su factura (`id=1`), pero al intentar consultar la de Luis (`id=2`) recibía HTTP 403.
+3. **Acceso de administrador:** se comprobó que el administrador podía consultar las facturas de Ana y Luis.
+4. **Intentos de inicio de sesión:** se realizaron cinco intentos fallidos con la cuenta de Luis. El acceso posterior quedó bloqueado y mostró el mensaje correspondiente.
+5. **Comprobación del bloqueo:** se verificó en DBeaver que el contador de intentos estaba a cero y que el campo `bloqueado_hasta` contenía una fecha futura.
+
+### Evidencias
+
+1. **Vulnerabilidad IDOR inicial:** se comprobó que Ana podía consultar la factura de Luis desde la versión inicial.
+
+   ![IDOR inicial](Practica-RA6/Laboratorio/evidencias/E8-01-IDOR-factura-ajena.png)
+
+2. **Acceso no autorizado:** se comprobó que Ana recibía HTTP 403 al intentar consultar una factura que no le pertenecía.
+
+   ![IDOR bloqueado](Practica-RA6/Laboratorio/evidencias/E8-02-IDOR-bloqueado-403.png)
+
+3. **Acceso de administrador:** se comprobó que el administrador podía consultar las facturas de ambos usuarios.
+
+   ![Acceso administrador](Practica-RA6/Laboratorio/evidencias/E8-03-admin-acceso-facturas.png)
+
+4. **Bloqueo por fuerza bruta:** se comprobó el bloqueo temporal después de alcanzar el límite de intentos fallidos.
+
+   ![Bloqueo fuerza bruta](Practica-RA6/Laboratorio/evidencias/E8-04-bloqueo-fuerza-bruta.png)
+
+5. **Registro del bloqueo:** se comprobó en DBeaver el contador de intentos y la fecha de finalización del bloqueo de la cuenta de Luis.
+
+   ![Contador de intentos](Practica-RA6/Laboratorio/evidencias/E8-05-contador-intentos-bloqueo.png)
+
+### Resultado
+
+Se ha protegido el acceso a las facturas mediante autorización por propietario y permisos de administrador, evitando accesos IDOR. También se ha incorporado un límite de intentos de inicio de sesión con bloqueo temporal para dificultar los ataques de fuerza bruta.
 
 ---
 

@@ -1,5 +1,10 @@
+
 <?php
 require __DIR__ . '/seguridad.php';
+
+// E8: límite de intentos para proteger el acceso frente a fuerza bruta.
+const MAX_INTENTOS = 5;
+const BLOQUEO_SEG = 300; // 5 minutos.
 
 // E7: migración de contraseñas MD5 a Argon2id y sesión segura.
 
@@ -17,6 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $st = pdo()->prepare('SELECT * FROM usuarios WHERE email = ?');
     $st->execute([$email]);
     $usuario = $st->fetch();
+
+    // Comprobamos si la cuenta está temporalmente bloqueada.
+    if (
+        $usuario
+        && $usuario['bloqueado_hasta'] !== null
+        && strtotime($usuario['bloqueado_hasta']) > time()
+    ) {
+        http_response_code(429);
+        exit('Demasiados intentos. Prueba de nuevo en unos minutos.');
+    }
 
     $valida = false;
 
@@ -65,6 +80,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($valida) {
 
+        // E8: reiniciamos el contador después de un acceso correcto.
+        pdo()->prepare(
+            'UPDATE usuarios SET intentos = 0, bloqueado_hasta = NULL WHERE id = ?'
+        )->execute([$usuario['id']]);
+
         // Regeneramos el identificador para evitar la fijación de sesión.
         session_regenerate_id(true);
 
@@ -75,6 +95,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mensaje = 'Bienvenido/a, ' . $usuario['email'];
 
     } else {
+
+        // E8: aumentamos el contador cuando falla la contraseña.
+        if ($usuario) {
+
+            $intentos = (int) $usuario['intentos'] + 1;
+
+            // Al quinto fallo, bloqueamos la cuenta durante cinco minutos.
+            $bloqueo = $intentos >= MAX_INTENTOS
+                ? date('Y-m-d H:i:s', time() + BLOQUEO_SEG)
+                : null;
+
+            // Si se bloquea, dejamos el contador a cero.
+            pdo()->prepare(
+                'UPDATE usuarios SET intentos = ?, bloqueado_hasta = ? WHERE id = ?'
+            )->execute([
+                $bloqueo ? 0 : $intentos,
+                $bloqueo,
+                $usuario['id']
+            ]);
+        }
+
+        http_response_code(401);
         $mensaje = 'Credenciales incorrectas';
     }
 }
