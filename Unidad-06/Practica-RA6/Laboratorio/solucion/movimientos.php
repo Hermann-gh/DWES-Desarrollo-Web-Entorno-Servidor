@@ -29,6 +29,12 @@ if (
     $titular === false ||
     ((int) $titular !== (int) $u['id'] && $u['rol'] !== 'admin')
 ) {
+    // Registramos el intento de acceder a una cuenta sin autorización.
+    registrar_evento('warning', 'acceso_denegado', [
+        'recurso' => 'cuenta',
+        'id' => $cuenta
+    ]);
+
     http_response_code(404);
     exit('No encontrada');
 }

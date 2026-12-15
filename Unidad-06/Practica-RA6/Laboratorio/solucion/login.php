@@ -29,6 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         && $usuario['bloqueado_hasta'] !== null
         && strtotime($usuario['bloqueado_hasta']) > time()
     ) {
+        // E9: registramos el intento de acceso a una cuenta bloqueada.
+        registrar_evento('warning', 'login_bloqueado', [
+            'email' => $email
+        ]);
+
         http_response_code(429);
         exit('Demasiados intentos. Prueba de nuevo en unos minutos.');
     }
@@ -92,9 +97,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($_SESSION['rol']);
         $_SESSION['usuario_id'] = $usuario['id'];
 
+        // E9: registramos el inicio de sesión correcto.
+        registrar_evento('info', 'login_correcto', [
+            'email' => $email
+        ]);
+
         $mensaje = 'Bienvenido/a, ' . $usuario['email'];
 
     } else {
+
+        // E9: registramos el intento fallido de inicio de sesión.
+        registrar_evento('warning', 'login_fallido', [
+            'email' => $email
+        ]);
 
         // E8: aumentamos el contador cuando falla la contraseña.
         if ($usuario) {

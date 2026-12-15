@@ -946,6 +946,59 @@ Se ha protegido el acceso a los movimientos bancarios mediante autorización por
 
 Queda pendiente incorporar el registro del evento `acceso_denegado` mediante `registrar_evento()`, función que se implementará en E9.
 
+## E9. Configuración segura y registro de eventos
+
+### Objetivo
+
+Centralizar la configuración de la aplicación mediante variables de entorno, reforzar las cabeceras HTTP y registrar los eventos de seguridad sin almacenar información sensible.
+
+### Cambios realizados
+
+- Creación del archivo `.env` con la configuración de la aplicación y las credenciales de la base de datos.
+- Creación de `.env.example` como plantilla sin credenciales reales.
+- Implementación de `config()` en `seguridad.php` para leer la configuración.
+- Modificación de la conexión PDO para utilizar el usuario `ut6_app` en lugar de `root`.
+- Configuración de `APP_DEBUG` para controlar la visualización de errores.
+- Implementación de `cabeceras_seguridad()` con Content-Security-Policy, X-Content-Type-Options y Referrer-Policy.
+- Eliminación de la cabecera `X-Powered-By`.
+- Implementación de `registrar_evento()` para guardar eventos en formato JSONL en `data/seguridad.log`.
+- Exclusión de `.env` y de los registros de seguridad mediante `.gitignore`.
+- Registro de eventos de inicio de sesión fallido, inicio de sesión correcto, bloqueo de cuenta, acceso denegado y transferencia realizada correctamente.
+
+### Comprobaciones realizadas
+
+1. Se comprobó que la conexión a la base de datos funciona utilizando las credenciales de `ut6_app`.
+2. Se verificaron las cabeceras HTTP mediante una petición con `curl.exe -I`.
+3. Se comprobó que no aparece la cabecera `X-Powered-By`.
+4. Se verificó que la aplicación carga correctamente con `APP_DEBUG=false`.
+5. Se realizó un inicio de sesión fallido y se comprobó su registro en `seguridad.log`.
+6. Se comprobó que el registro incluye el correo del usuario, pero no su contraseña.
+7. Se forzó temporalmente el bloqueo de la cuenta de Luis y se verificó el evento `login_bloqueado`.
+8. Se realizó una transferencia de 1 € entre dos cuentas y se comprobó el evento `transferencia_correcta`.
+9. Se verificó que Git ignora `.env` y `seguridad.log`, mientras que permite incluir `.env.example`.
+
+### Evidencias
+
+1\. **Registro de inicio de sesión fallido:** se registra el intento con credenciales incorrectas sin almacenar la contraseña.
+
+   ![Registro login fallido](Practica-RA6/Laboratorio/evidencias/E9-01-registro-login-fallido.png)
+
+2\. **Modo producción:** la aplicación carga correctamente con APP_DEBUG desactivado.
+
+   ![Modo producción](Practica-RA6/Laboratorio/evidencias/E9-02-modo-produccion-sin-errores.png)
+
+3\. **Transferencia correcta:** se registra la transferencia bancaria una vez confirmada la operación.
+
+   ![Transferencia correcta](Practica-RA6/Laboratorio/evidencias/E9-03-registro-transferencia-correcta.png)
+
+4\. **Inicio de sesión bloqueado:** se registra el intento de acceso durante el bloqueo temporal de la cuenta.
+
+   ![Login bloqueado](Practica-RA6/Laboratorio/evidencias/E9-04-registro-login-bloqueado.png)
+
+### Resultado
+
+Se ha centralizado la configuración de la aplicación, protegido la información sensible, reforzado las cabeceras HTTP y añadido un sistema de registro de eventos de seguridad. Las comprobaciones realizadas confirman el funcionamiento de las medidas implementadas.
+
 ---
 
 ## Ejercicios pendientes
@@ -965,5 +1018,5 @@ Queda pendiente incorporar el registro del evento `acceso_denegado` mediante `re
 - [x] E7b – Cambio de contraseña.
 - [x] E8 – Autorización y límite de intentos.
 - [x] E8b – Movimientos.
-- [ ] E9 – Despliegue y seguridad.
+- [x] E9 – Despliegue y seguridad.
 - [ ] E9b – Formulario de contacto.

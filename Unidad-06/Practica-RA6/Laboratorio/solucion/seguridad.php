@@ -3,18 +3,105 @@
 // Las vulnerabilidades se corrigen progresivamente durante los ejercicios.
 declare(strict_types=1);
 
+// E9: cargamos la configuración desde el archivo .env.
+function config(string $clave): ?string {
+    static $configuracion = null;
+
+    if ($configuracion === null) {
+        $ruta = __DIR__ . '/.env';
+
+        if (!is_file($ruta)) {
+            throw new RuntimeException('No se encuentra el archivo de configuración.');
+        }
+
+        $configuracion = parse_ini_file($ruta, false, INI_SCANNER_RAW);
+    }
+
+    return $configuracion[$clave] ?? null;
+}
+
+// E9: configuramos la visualización de errores según el entorno.
 error_reporting(E_ALL);
-ini_set('display_errors', '1'); // En producción debe estar desactivado.
+
+ini_set(
+    'display_errors',
+    config('APP_DEBUG') === 'true' ? '1' : '0'
+);
+
+// E9: añadimos cabeceras HTTP para reforzar la seguridad.
+function cabeceras_seguridad(): void {
+
+    // Evitamos que la página pueda mostrarse dentro de un iframe.
+    header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'");
+
+    // Impedimos que el navegador interprete archivos con un tipo distinto al declarado.
+    header('X-Content-Type-Options: nosniff');
+
+    // Limitamos la información del origen que se envía al navegar a otras páginas.
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+
+    // Eliminamos la cabecera que revela información sobre PHP.
+    header_remove('X-Powered-By');
+}
+
+// Aplicamos las cabeceras de seguridad.
+cabeceras_seguridad();
+
+// E9: registramos los eventos de seguridad en un archivo JSONL.
+function registrar_evento(
+    string $nivel,
+    string $evento,
+    array $contexto = []
+): void {
+
+    // Eliminamos posibles contraseñas y tokens del contexto.
+    unset(
+        $contexto['clave'],
+        $contexto['password'],
+        $contexto['_token']
+    );
+
+    // Preparamos el registro con los datos del evento.
+    $registro = [
+        'fecha' => date('c'),
+        'nivel' => $nivel,
+        'evento' => $evento,
+        'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida',
+        'usuario_id' => $_SESSION['usuario_id'] ?? null,
+        'contexto' => $contexto
+    ];
+
+    // Convertimos el registro a formato JSON.
+    $linea = json_encode(
+        $registro,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+
+    // Guardamos el evento en seguridad.log.
+    $ruta = __DIR__ . '/../data/seguridad.log';
+
+    file_put_contents(
+        $ruta,
+        $linea . PHP_EOL,
+        FILE_APPEND | LOCK_EX
+    );
+}
 
 // Conexión PDO a la base de datos.
+// E9: conexión PDO utilizando las credenciales del archivo .env.
 function pdo(): PDO {
     static $pdo = null;
 
     if ($pdo === null) {
+        $host = config('DB_HOST');
+        $nombre = config('DB_NAME');
+        $usuario = config('DB_USER');
+        $clave = config('DB_PASSWORD');
+
         $pdo = new PDO(
-            'mysql:host=localhost;dbname=ut6_seguridad;charset=utf8mb4',
-            'root',
-            ''
+            "mysql:host={$host};dbname={$nombre};charset=utf8mb4",
+            $usuario,
+            $clave
         );
 
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

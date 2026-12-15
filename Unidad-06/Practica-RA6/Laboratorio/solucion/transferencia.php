@@ -70,6 +70,13 @@ try {
     // Confirmamos los cambios cuando todas las operaciones han terminado.
     $conexion->commit();
 
+    // E9: registramos la transferencia únicamente después de confirmarla.
+    registrar_evento('info', 'transferencia_correcta', [
+        'origen' => $origen,
+        'destino' => $destino,
+        'importe_cent' => $importe
+    ]);
+
     echo 'Transferencia hecha';
 
 } catch (Throwable $ex) {
