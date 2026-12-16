@@ -999,6 +999,56 @@ Centralizar la configuración de la aplicación mediante variables de entorno, r
 
 Se ha centralizado la configuración de la aplicación, protegido la información sensible, reforzado las cabeceras HTTP y añadido un sistema de registro de eventos de seguridad. Las comprobaciones realizadas confirman el funcionamiento de las medidas implementadas.
 
+## E9b. Protección de credenciales y gestión de errores SMTP
+
+### Objetivo
+
+Evitar la exposición de credenciales SMTP en el código fuente y en los mensajes de error, utilizando variables de entorno y un registro seguro de eventos.
+
+### Cambios realizados
+
+- Se han eliminado las credenciales SMTP del código de `contacto.php`.
+- Se han trasladado `SMTP_USUARIO` y `SMTP_CLAVE` al archivo `.env`, que está excluido del repositorio mediante `.gitignore`.
+- Se han añadido ambas variables vacías a `.env.example`.
+- Se ha modificado el bloque `try/catch` para devolver un mensaje genérico y un código HTTP 500 cuando falla el envío.
+- Se ha incorporado el registro del evento `contacto_fallido` mediante `registrar_evento()`, evitando guardar las credenciales en el registro.
+
+### Comprobaciones realizadas
+
+1. **Exposición inicial de credenciales:** al enviar `mensaje=x` a `inicial/contacto.php`, la respuesta mostraba el correo y la contraseña SMTP.
+
+2. **Respuesta protegida:** al realizar la misma petición a `solucion/contacto.php`, se obtiene un error HTTP 500 con un mensaje genérico, sin revelar las credenciales.
+
+3. **Registro de seguridad:** se comprueba que el evento `contacto_fallido` queda registrado en `seguridad.log`, con un detalle genérico y sin información sensible.
+
+4. **Cabeceras HTTP:** se comprueba la presencia de `Content-Security-Policy`, `X-Content-Type-Options` y `Referrer-Policy`, así como la ausencia de `X-Powered-By`.
+
+### Evidencias
+
+1. **Filtración de credenciales en la versión inicial:**
+
+   ![Filtración de credenciales](Practica-RA6/Laboratorio/evidencias/E9b-01-filtracion-credenciales-inicial.png)
+
+2. **Respuesta genérica en la versión protegida:**
+
+   ![Error genérico de contacto](Practica-RA6/Laboratorio/evidencias/E9b-02-error-generico-contacto.png)
+
+3. **Registro del fallo de contacto sin credenciales:**
+
+   ![Registro de contacto fallido](Practica-RA6/Laboratorio/evidencias/E9b-03-registro-contacto-fallido.png)
+
+4. **Comprobación de las cabeceras de seguridad:**
+
+   ![Cabeceras de seguridad](Practica-RA6/Laboratorio/evidencias/E9b-04-cabeceras-seguridad.png)
+
+### Pregunta: ¿Qué harías si las credenciales SMTP originales ya se hubieran publicado en GitHub?
+
+Cambiaría o revocaría inmediatamente las credenciales SMTP y generaría unas nuevas, ya que las anteriores deben considerarse comprometidas. También eliminaría los secretos del código y los trasladaría a un archivo `.env` excluido de Git. Aunque se borre el secreto en un nuevo commit, seguirá pudiendo consultarse en el historial del repositorio, por lo que también habría que limpiar dicho historial si fuera necesario.
+
+### Resultado
+
+Se ha protegido el formulario de contacto frente a la exposición de credenciales SMTP, se han ocultado los detalles técnicos de los errores y se ha implementado un registro seguro de los fallos.
+
 ---
 
 ## Ejercicios pendientes
@@ -1019,4 +1069,4 @@ Se ha centralizado la configuración de la aplicación, protegido la informació
 - [x] E8 – Autorización y límite de intentos.
 - [x] E8b – Movimientos.
 - [x] E9 – Despliegue y seguridad.
-- [ ] E9b – Formulario de contacto.
+- [x] E9b – Formulario de contacto.
